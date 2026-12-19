@@ -60,7 +60,7 @@
   .chip{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#fff;border-radius:999px;padding:8px 13px;font-weight:600;font-size:.95rem}
   .chip svg{width:17px;height:17px;flex:none}
   .chip.clock{background:#000;border-color:#000;color:var(--yellow);font-variant-numeric:tabular-nums}
-  .chip.commander{background:rgba(213,0,0,.85);border-color:rgba(255,255,255,.3)}
+  .chip.commander{background:rgba(213,0,0,.85);border-color:rgba(255,255,255,.3);gap:6px;max-width:100%;line-height:1.15}
 
   /* ---------- barra de ações ---------- */
   .toolbar{display:flex;flex-wrap:wrap;gap:9px;margin:14px 0}
@@ -479,9 +479,10 @@
   body.editing .assign-row .vehicle,body.editing .assign-row .resp{gap:7px}
   body.editing .row .time::after,body.editing .row .name::after,
   body.editing .assign-row .vehicle::after,body.editing .assign-row .resp::after{margin-left:0}
-  /* comandante: lápis só junto à patente+nome; o rótulo fixo não recebe */
-  .commander-name{display:inline-flex;align-items:center}
-  .commander-fixed{white-space:nowrap}
+  /* CMDT de Socorro: rótulo discreto + posto/graduação e nome em destaque;
+     lápis só junto à parte editável, o rótulo fixo não recebe */
+  .commander-name{display:inline-flex;align-items:center;font-weight:800;overflow-wrap:anywhere}
+  .commander-fixed{white-space:nowrap;opacity:.85;font-weight:600;font-size:.88em;letter-spacing:.02em}
   body.editing .chip.commander::after{content:none;display:none}
   body.editing .commander-name::after{
     content:"\270E";content:"\270E" / "";
@@ -687,7 +688,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
         <span id="clock">--:--:--</span>
       </span>
-      <span class="chip commander" data-edit="commanderText" id="commanderChip" tabindex="0" role="button" aria-label="Editar posto/graduação e nome do comandante do socorro"><span class="commander-name" id="commanderName"></span><span class="commander-fixed">- COMANDANTE DO SOCORRO</span></span>
+      <span class="chip commander" data-edit="commanderText" id="commanderChip" tabindex="0" role="button" aria-label="Editar posto/graduação e nome do CMDT de Socorro"><span class="commander-fixed">CMDT de Socorro:</span><span class="commander-name" id="commanderName"></span></span>
     </div>
   </header>
 
@@ -727,7 +728,7 @@
   </div>
 
   <div class="edit-bar" id="editBar">
-    <p><strong>Modo edição ativo — toque em um item para alterar.</strong> Toque em um nome ou texto para alterar (atribuições, comandante, observações e alvorada também), em um horário para abrir a roleta e na data para abrir o calendário. As alterações ficam neste aparelho até você tocar em <strong>Salvar escala</strong>.</p>
+    <p><strong>Modo edição ativo — toque em um item para alterar.</strong> Toque em um nome ou texto para alterar (atribuições, CMDT de Socorro, observações e alvorada também), em um horário para abrir a roleta e na data para abrir o calendário. As alterações ficam neste aparelho até você tocar em <strong>Salvar escala</strong>.</p>
     <span class="auth-status" id="authStatus"></span>
     <span class="save-status" id="saveStatus" role="status"></span>
     <button class="mini-btn save" id="saveBtn" type="button">Salvar escala</button>
@@ -907,7 +908,7 @@
       <li>Na lista, a linha amarela é o militar atual; as apagadas já cumpriram a hora.</li>
       <li><strong>Entrar para editar:</strong> faça login com e-mail e senha, toque em qualquer texto, horário ou nome para alterar e, no fim, toque em <strong>Salvar escala</strong> para valer para todos. Sem salvar, as alterações ficam só neste aparelho.</li>
       <li><strong>Horário:</strong> toque no horário e gire a roleta de horas e minutos, use as setas ou digite o horário de início e de fim, depois confirme em <strong>Concluído</strong>.</li>
-      <li><strong>Documento PDF:</strong> abre a folha A4 formal com brasão, escala completa, atribuições e assinaturas, para o graduado de dia transcrever no livro e entregar ao comandante. <strong>Baixar PDF</strong> baixa o arquivo e <strong>Compartilhar PDF</strong> abre a janela do próprio Android para escolher onde enviar — WhatsApp, Telegram ou outra pasta, igual ao gerenciador de arquivos. No computador, <strong>Ctrl+P</strong> também imprime só esse documento.</li>
+      <li><strong>Documento PDF:</strong> abre a folha A4 formal com brasão, escala completa, atribuições e assinaturas, para o graduado de dia transcrever no livro e entregar ao CMDT. <strong>Baixar PDF</strong> baixa o arquivo e <strong>Compartilhar PDF</strong> abre a janela do próprio Android para escolher onde enviar — WhatsApp, Telegram ou outra pasta, igual ao gerenciador de arquivos. No computador, <strong>Ctrl+P</strong> também imprime só esse documento.</li>
       <li><strong>Data sem digitar:</strong> na edição, toque na data (ou em “Data no calendário”) e escolha início e término no calendário.</li>
       <li><strong>Duplicar p/ próximo dia</strong> mantém horários e atribuições e avança a data; <strong>Trocar dois militares</strong> troca dois militares de horário em dois toques.</li>
       <li><strong>Enviar no WhatsApp</strong> abre a janela de compartilhamento do celular (a mesma do Compartilhar PDF) com a mensagem da escala pronta — é só escolher o WhatsApp e o grupo da guarnição. No computador, abre o WhatsApp Web. Se o compartilhamento não estiver disponível, a mensagem aparece na tela pronta para copiar e colar.</li>
@@ -988,7 +989,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
     alvoradaText: "ALVORADA 06:30 h - Não esquecer de fazer o check-list*",
     scheduleTitle: "Escala de Hora",
     assignmentsTitle: "Atribuições",
-    commanderText: "1º SGT WILLIAN - COMANDANTE DO SOCORRO",
+    commanderText: "1º SGT WILLIAN - CMDT DE SOCORRO",
     observacoesTitle: "Observações",
     observacoesContent: "",
     scheduleData: [
@@ -1036,13 +1037,21 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
       .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
   }
 
-  /* Comandante do Socorro: só patente+nome são editáveis; o rótulo é fixo.
+  /* CMDT de Socorro (sigla usada no Amapá, decisão de Marcos em
+     19/12/2026): só posto/graduação+nome são editáveis; o rótulo é fixo.
      commanderText continua guardando a string completa (compatível com o
-     schema atual), ex.: "1º SGT WILLIAN - COMANDANTE DO SOCORRO". */
-  var COMMANDER_SUFFIX = "COMANDANTE DO SOCORRO";
+     schema atual), agora ex.: "1º SGT WILLIAN - CMDT DE SOCORRO".
+     A leitura reconhece também os formatos antigos ("- COMANDANTE DO
+     SOCORRO", "COMANDANTE DE SOCORRO", "CMDT DO SOCORRO", com/sem hífen
+     ou dois-pontos, e rótulo no início) para não duplicar o rótulo na
+     tela, no PDF, no WhatsApp nem em históricos antigos. */
+  var COMMANDER_SUFFIX = "CMDT DE SOCORRO";
+  var COMMANDER_LABEL = "CMDT de Socorro";
   function parseCommanderName(value){
     var text = String(value == null ? "" : value).replace(/\s+/g, " ").trim();
-    var m = text.match(/^(.*?)(?:\s*[-\u2013\u2014:]\s*)?COMANDANTE\s+DO\s+SOCORRO\s*$/i);
+    var pre = text.match(/^(?:COMANDANTE|CMDT)\s+D[EO]\s+SOCORRO\s*[:\-\u2013\u2014]?\s*(.*)$/i);
+    if(pre) return pre[1].replace(/^[\s\-\u2013\u2014:]+/, "").trim();
+    var m = text.match(/^(.*?)(?:\s*[-\u2013\u2014:]\s*)?(?:COMANDANTE|CMDT)\s+D[EO]\s+SOCORRO\s*$/i);
     if(m) return m[1].replace(/[\s\-\u2013\u2014:]+$/, "").trim();
     return text;
   }
@@ -1052,6 +1061,10 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
   }
   function normalizeCommanderText(value){
     return composeCommanderText(value);
+  }
+  function commanderDisplay(value){
+    var clean = parseCommanderName(value);
+    return COMMANDER_LABEL + ": " + (clean || "—");
   }
 
   var toastTimer = null;
@@ -1243,7 +1256,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
     var lines = [];
     lines.push("🚨 *" + source.mainTitle + "*");
     lines.push("*" + source.dateDisplay + "*");
-    lines.push("*" + normalizeCommanderText(source.commanderText) + "*");
+    lines.push("*" + commanderDisplay(source.commanderText) + "*");
     lines.push("");
     if(info && info.current){
       lines.push("🟡 *NA HORA AGORA: " + info.current.item.name.trim() + "* (" + fmtMin(info.current.slot.start) + "–" + fmtMin(info.current.slot.end) + ")");
@@ -1363,7 +1376,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
       + "</div>"
       + "<div class=\"doc-title\"><h3>Escala de Hora</h3><p>" + period + "</p></div>"
       + "<div class=\"doc-meta\">"
-      +   "<div><span class=\"k\">Comandante do socorro</span><span class=\"v\">" + esc(parseCommanderName(source.commanderText) || "—") + "</span></div>"
+      +   "<div><span class=\"k\">CMDT de Socorro</span><span class=\"v\">" + esc(parseCommanderName(source.commanderText) || "—") + "</span></div>"
       +   "<div><span class=\"k\">Alvorada</span><span class=\"v\">" + esc(source.alvoradaText || "—") + "</span></div>"
       + "</div>"
       + "<div class=\"doc-sec\">1. " + esc(source.scheduleTitle || "Escala de Hora") + "</div>"
@@ -1376,7 +1389,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
       + "<p class=\"doc-place\">" + esc(place) + "</p>"
       + "<div class=\"doc-sign\">"
       +   "<div><div class=\"line\">Graduado de dia — Chefe de socorro<div class=\"sub\">Nome e graduação</div></div></div>"
-      +   "<div><div class=\"line\">Comandante<div class=\"sub\">7º GBM — Oiapoque</div></div></div>"
+      +   "<div><div class=\"line\">CMDT<div class=\"sub\">7º GBM — Oiapoque</div></div></div>"
       + "</div>"
       + "<div class=\"doc-foot\">7º GBM — Oiapoque · Corpo de Bombeiros Militar do Amapá · “Aqui começa o Brasil”</div>"
       + "</div>";
@@ -1553,9 +1566,9 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
     text(period, M, y, {font:"F1", size:fitSize(period, CW, 10.5, 8), color:INK, align:"center", width:CW});
     y += 16;
 
-    /* comandante + alvorada */
+    /* CMDT de Socorro + alvorada */
     var metaCols = [
-      {k:"COMANDANTE DO SOCORRO", v:(parseCommanderName(source.commanderText) || "—").toUpperCase()},
+      {k:"CMDT DE SOCORRO", v:(parseCommanderName(source.commanderText) || "—").toUpperCase()},
       {k:"ALVORADA", v:(source.alvoradaText || "—").toUpperCase()}
     ];
     var metaW = CW / 2;
@@ -1666,7 +1679,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
     text(place, M, y, {font:"F1", size:10, color:INK});
     y += 38;
     var signW = (CW - 44) / 2;
-    [["GRADUADO DE DIA — CHEFE DE SOCORRO", "Nome e graduação"], ["COMANDANTE", "7º GBM — Oiapoque"]].forEach(function(s, i){
+    [["GRADUADO DE DIA — CHEFE DE SOCORRO", "Nome e graduação"], ["CMDT", "7º GBM — Oiapoque"]].forEach(function(s, i){
       var x = M + i * (signW + 44);
       ops.push(lineOp(x, y, signW, INK, 1.2));
       text(s[0], x, y + 6, {font:"F2", size:fitSize(s[0], signW, 9, 7.5), color:INK, align:"center", width:signW});
@@ -2209,7 +2222,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
   var FIELD_LABELS = {
     mainTitle:"Título principal", dateDisplay:"Data da escala", alvoradaText:"Aviso da alvorada",
     scheduleTitle:"Título da escala", assignmentsTitle:"Título das atribuições",
-    commanderText:"Posto/graduação e nome do Comandante do Socorro", observacoesTitle:"Título das observações",
+    commanderText:"Posto/graduação e nome do CMDT de Socorro", observacoesTitle:"Título das observações",
     observacoesContent:"Observações", time:"Horário", name:"Nome do militar",
     vehicle:"Função / viatura", responsible:"Responsável"
   };
@@ -2218,7 +2231,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
     var inHistory = target.scope === "history";
     $("editModalTitle").textContent = "Editar: " + (FIELD_LABELS[target.field] || "texto");
     if(target.field === "commanderText"){
-      $("editModalHint").textContent = "Digite só o posto/graduação e o nome do militar. \u201CCOMANDANTE DO SOCORRO\u201D é fixo e será mantido automaticamente. " +
+      $("editModalHint").textContent = "Digite só o posto/graduação e o nome do militar. \u201CCMDT de Socorro\u201D é fixo e será mantido automaticamente. " +
         (inHistory ? "A alteração fica nesta escala do histórico depois de tocar em \u201CSalvar alterações\u201D."
                    : "A alteração só vale para todos depois de tocar em \u201CSalvar escala\u201D.");
       $("editTextarea").value = parseCommanderName(value);
@@ -2241,7 +2254,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
     var value = $("editTextarea").value;
     if(editTarget.field === "commanderText"){
       if(!parseCommanderName(value)){
-        toast("Informe o posto/graduação e o nome do comandante do socorro.");
+        toast("Informe o posto/graduação e o nome do CMDT de Socorro.");
         $("editTextarea").focus();
         return;
       }
@@ -2820,7 +2833,7 @@ appId: "1:865331635913:web:978cbf42188e89001ccf18"
     $("historyDetail").innerHTML =
       '<p class="history-meta"><strong>' + esc(view.dateDisplay || "Escala sem data") + '</strong><br>'
       + esc(formatSavedAt(item)) + '<br>'
-      + '<strong>Comandante do socorro:</strong> ' + esc(parseCommanderName(view.commanderText) || "—") + '<br>'
+      + '<strong>CMDT de Socorro:</strong> ' + esc(parseCommanderName(view.commanderText) || "—") + '<br>'
       + '<strong>Alvorada:</strong> ' + esc(view.alvoradaText || "—") + '</p>'
       + '<h4>' + esc(view.scheduleTitle || "Escala de Hora") + '</h4>'
       + '<div class="history-rows">' + schedule + '</div>'
@@ -2913,8 +2926,8 @@ appId: "1:865331635913:web:978cbf42188e89001ccf18"
       + '<p class="history-edit-note">Editando esta escala do histórico. A data do serviço não muda e a escala atual não será alterada.</p>'
       + '<p class="history-meta"><strong>' + esc(draft.dateDisplay || "Escala sem data") + '</strong><br>'
       + esc(formatSavedAt(historyEditItem)) + '<br>'
-      + '<strong>Comandante do socorro:</strong> '
-      +   '<span tabindex="0" role="button" data-history-edit="commanderText" aria-label="Editar posto/graduação e nome do comandante do socorro">' + esc(parseCommanderName(draft.commanderText) || "—") + '</span><br>'
+      + '<strong>CMDT de Socorro:</strong> '
+      +   '<span tabindex="0" role="button" data-history-edit="commanderText" aria-label="Editar posto/graduação e nome do CMDT de Socorro">' + esc(parseCommanderName(draft.commanderText) || "—") + '</span><br>'
       + '<strong>Alvorada:</strong> '
       +   '<span tabindex="0" role="button" data-history-edit="alvoradaText" aria-label="Editar aviso da alvorada">' + esc(draft.alvoradaText || "—") + '</span></p>'
       + '<h4><span tabindex="0" role="button" data-history-edit="scheduleTitle">' + esc(draft.scheduleTitle || "Escala de Hora") + '</span></h4>'
