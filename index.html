@@ -2631,6 +2631,33 @@ appId: "1:865331635913:web:978cbf42188e89001ccf18"
   var historyEditDraft = null;   /* rascunho da escala do histórico em edição */
   var historyEditItem = null;    /* item original do histórico sendo editado */
   var historySaving = false;
+  /* SOMENTE NESTA CÓPIA DE TESTE: ?simular-historico=1 gera 10 cópias
+     locais da escala atual para visualização no celular, sem ler nem
+     gravar o histórico real. A versão final não tem esta simulação. */
+  var simulateHistory = /[?&]simular-historico=1(?:&|$)/.test(window.location.search);
+  function buildSimulatedHistory(){
+    var base = editablePayload(data);
+    var dates = deriveServiceDates(base.dateDisplay);
+    var baseStart = (data && data.serviceStart) || (dates && dates.start) || toISODate(new Date());
+    var baseEnd = (data && data.serviceEnd) || (dates && dates.end) || addDaysISO(baseStart, 1);
+    var items = [];
+    for(var i = 0; i < 10; i++){
+      var item = clone(base);
+      item.serviceStart = addDaysISO(baseStart, -i);
+      item.serviceEnd = addDaysISO(baseEnd, -i);
+      item.dateDisplay = formatDateDisplay(item.serviceStart, item.serviceEnd);
+      var saved = parseISODate(item.serviceStart) || new Date();
+      saved.setHours(18, 0, 0, 0);
+      item.savedAt = saved.toISOString();
+      item.savedAtMs = saved.getTime();
+      item.serviceKey = "servico_" + item.serviceStart + "_" + item.serviceEnd;
+      item.schemaVersion = 1;
+      item._historyId = "simulado-" + i;
+      item._simulated = true;
+      items.push(item);
+    }
+    return items;
+  }
   function historyCutoffMs(){
     return Date.now() - HISTORY_DAYS * 24 * 60 * 60 * 1000;
   }
@@ -2746,6 +2773,12 @@ appId: "1:865331635913:web:978cbf42188e89001ccf18"
   }
   function loadHistory(){
     var list = $("historyList");
+    if(simulateHistory){
+      $("historyNote").textContent = "Simulação para visualização: 10 cópias da escala atual. Nada aqui é gravado.";
+      historyItems = buildSimulatedHistory();
+      renderHistoryList();
+      return Promise.resolve(true);
+    }
     $("historyNote").textContent = "Escalas salvas nos últimos 365 dias. As mais antigas são apagadas automaticamente.";
     list.innerHTML = '<div class="history-empty">Carregando histórico…</div>';
     var q = query(collection(db, historyCollection),
@@ -2835,6 +2868,7 @@ appId: "1:865331635913:web:978cbf42188e89001ccf18"
       });
     });
     $("historyEditBtn").addEventListener("click", function(){
+      if(simulateHistory){ openHistoryEditor(item); return; }
       if(!currentUser){
         pendingEditIntent = {type:"historyEdit"};
         openLoginModal(true);
@@ -2992,6 +3026,20 @@ appId: "1:865331635913:web:978cbf42188e89001ccf18"
   }
   function saveHistoryEdit(){
     if(!historyEditDraft || !historyEditItem || historySaving) return;
+    if(simulateHistory){
+      renumberHistoryDraft();
+      var simPayload = buildHistoryEditPayload();
+      var simItem = historyEditItem;
+      Object.keys(simItem).forEach(function(k){ if(k !== "_historyId" && k !== "_simulated") delete simItem[k]; });
+      Object.keys(simPayload).forEach(function(k){ simItem[k] = clone(simPayload[k]); });
+      historyEditDraft = null;
+      historyEditItem = null;
+      historySaving = false;
+      renderHistoryList();
+      openHistoryDetail(simItem);
+      toast("Simulação: alteração só nesta tela, nada foi gravado.");
+      return;
+    }
     if(!currentUser){
       pendingEditIntent = {type:"historyEditResume"};
       openLoginModal(true);
