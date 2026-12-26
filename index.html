@@ -87,6 +87,13 @@
   html[data-theme="light"] .edit-bar p strong{color:#8a6500}
   .mini-btn{border:1px solid var(--line);background:var(--row);color:var(--text);border-radius:999px;padding:7px 13px;font-weight:700;font-size:.88rem}
   .mini-btn:hover{background:var(--row-hover)}
+  .edit-groups{display:grid;gap:12px;width:100%}
+  .edit-save{width:100%;padding:13px 18px;font-size:1.05rem;border-radius:14px}
+  .edit-group{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .edit-group>span{grid-column:1/-1;font-weight:800;font-size:.82rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+  .edit-group .mini-btn{padding:11px 10px;border-radius:14px;font-size:.95rem}
+  .mini-btn.highlight{background:var(--yellow);border-color:var(--yellow);color:#1a1400}
+
   .mini-btn.danger{color:#ff8a80;border-color:rgba(255,138,128,.4)}
   html[data-theme="light"] .mini-btn.danger{color:var(--red)}
 
@@ -776,15 +783,23 @@
     <p><strong>Modo edição ativo — toque em um item para alterar.</strong> Toque em um nome ou texto para alterar (atribuições, CMDT de Socorro, observações e alvorada também), em um horário para abrir a roleta e na data para abrir o calendário. As alterações ficam neste aparelho até você tocar em <strong>Salvar escala</strong>.</p>
     <span class="auth-status" id="authStatus"></span>
     <span class="save-status" id="saveStatus" role="status"></span>
-    <button class="mini-btn save" id="saveBtn" type="button">Salvar escala</button>
-    <button class="mini-btn" id="dateBtn" type="button">Data no calendário</button>
-    <button class="mini-btn" id="duplicateBtn" type="button">Duplicar p/ próximo dia</button>
-    <button class="mini-btn" id="swapBtn" type="button">Trocar dois militares</button>
-    <button class="mini-btn" id="divideBtn" type="button">Dividir horas</button>
-    <button class="mini-btn" id="addFiveBtn" type="button">+5 linhas</button>
-    <button class="mini-btn" id="clearScheduleBtn" type="button">Limpar escala</button>
-    <button class="mini-btn" id="clearAssignBtn" type="button">Limpar atribuições</button>
-    <button class="mini-btn danger" id="discardBtn" type="button">Descartar alterações</button>
+    <div class="edit-groups">
+      <button class="mini-btn save edit-save" id="saveBtn" type="button">Salvar escala</button>
+      <div class="edit-group"><span>Montar a escala</span>
+        <button class="mini-btn highlight" id="divideBtn" type="button">Dividir horas</button>
+        <button class="mini-btn" id="swapBtn" type="button">Trocar dois militares</button>
+        <button class="mini-btn" id="addFiveBtn" type="button">+5 linhas</button>
+      </div>
+      <div class="edit-group"><span>Data do serviço</span>
+        <button class="mini-btn" id="dateBtn" type="button">Data no calendário</button>
+        <button class="mini-btn" id="duplicateBtn" type="button">Duplicar p/ próximo dia</button>
+      </div>
+      <div class="edit-group"><span>Limpar</span>
+        <button class="mini-btn" id="clearScheduleBtn" type="button">Limpar escala</button>
+        <button class="mini-btn" id="clearAssignBtn" type="button">Limpar atribuições</button>
+        <button class="mini-btn danger" id="discardBtn" type="button">Descartar alterações</button>
+      </div>
+    </div>
   </div>
 
   <div class="save-bar" id="saveBar" role="status">
