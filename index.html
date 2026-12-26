@@ -271,6 +271,18 @@
   html[data-theme="light"] .row.swap-selected{background:#fff3c4}
 
   /* ---------- data por calendário ---------- */
+  .divide-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+  .divide-grid label{font-weight:700;font-size:.92rem;color:var(--muted)}
+  .divide-grid input,.divide-grid select{display:block;width:100%;margin-top:7px;background:var(--row);border:1.5px solid var(--line);color:var(--text);border-radius:14px;padding:12px;font-family:inherit;font-size:1.05rem;color-scheme:dark}
+  html[data-theme="light"] .divide-grid input,html[data-theme="light"] .divide-grid select{color-scheme:light}
+  .divide-modes{display:grid;gap:9px;margin:14px 0}
+  .divide-modes label{display:flex;gap:10px;align-items:flex-start;background:var(--row);border:1.5px solid var(--line);border-radius:14px;padding:12px;font-weight:700;cursor:pointer}
+  .divide-modes small{display:block;color:var(--muted);font-weight:600;margin-top:2px;line-height:1.35}
+  .divide-modes input{width:22px;height:22px;flex:none;margin-top:2px}
+  .divide-preview{max-height:260px;overflow:auto;border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--row);font-variant-numeric:tabular-nums}
+  .divide-preview div{display:flex;justify-content:space-between;gap:14px;padding:5px 0;border-bottom:1px solid var(--line)}
+  .divide-preview div:last-child{border-bottom:0}
+  .divide-summary{font-weight:800;margin:12px 0 0!important;color:var(--text)!important}
   .date-grid{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}
   .date-grid label{flex:1 1 180px;font-weight:700;font-size:.92rem;color:var(--muted)}
   .date-grid input{display:block;width:100%;margin-top:7px;background:var(--row);border:1.5px solid var(--line);color:var(--text);border-radius:14px;padding:12px;font-family:inherit;font-size:1.05rem;color-scheme:dark}
@@ -764,6 +776,7 @@
     <button class="mini-btn" id="dateBtn" type="button">Data no calendário</button>
     <button class="mini-btn" id="duplicateBtn" type="button">Duplicar p/ próximo dia</button>
     <button class="mini-btn" id="swapBtn" type="button">Trocar dois militares</button>
+    <button class="mini-btn" id="divideBtn" type="button">Dividir horas</button>
     <button class="mini-btn" id="addFiveBtn" type="button">+5 linhas</button>
     <button class="mini-btn" id="clearScheduleBtn" type="button">Limpar escala</button>
     <button class="mini-btn" id="clearAssignBtn" type="button">Limpar atribuições</button>
@@ -925,6 +938,30 @@
       <button class="btn" id="whatsClose" type="button">Fechar</button>
       <a class="btn whats" id="whatsDirect" href="https://api.whatsapp.com/send" target="_blank" rel="noopener">Abrir WhatsApp</a>
       <button class="btn primary" id="whatsCopy" type="button">Copiar mensagem</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-back" id="divideModalBack" role="dialog" aria-modal="true" aria-labelledby="divideTitle">
+  <div class="modal">
+    <h3 id="divideTitle">Dividir horas automaticamente</h3>
+    <p>Escolha o período e quantos militares participam. O aplicativo monta os horários com revezamento e nomes provisórios (Militar 1, Militar 2…). Depois é só trocar pelos nomes de verdade. Ao aplicar, os horários atuais da escala são substituídos; dá para desfazer.</p>
+    <div class="divide-grid">
+      <label>Início<input type="time" id="divideStart" value="08:00"></label>
+      <label>Fim<input type="time" id="divideEnd" value="08:00"></label>
+      <label>Quantos militares?<input type="number" id="divideCount" min="1" max="30" step="1" value="7" inputmode="numeric"></label>
+      <label id="divideRoundsWrap">Voltas de cada um<select id="divideRounds"><option value="0">Automático</option><option value="1">1 volta</option><option value="2">2 voltas</option><option value="3">3 voltas</option><option value="4">4 voltas</option></select></label>
+      <label id="divideDurationWrap" hidden>Tempo de cada vez<select id="divideDuration"><option value="30">30 minutos</option><option value="45">45 minutos</option><option value="60">1 hora</option><option value="90" selected>1 hora e meia</option><option value="100">1 hora e 40</option><option value="105">1 hora e 45</option><option value="120">2 horas</option><option value="130">2 horas e 10</option><option value="180">3 horas</option><option value="240">4 horas</option></select></label>
+    </div>
+    <div class="divide-modes">
+      <label><input type="radio" name="divideMode" value="equal" checked><span>Dividir por igual, revezando<small>Todos tiram o mesmo total de horas, em voltas.</small></span></label>
+      <label><input type="radio" name="divideMode" value="fixed"><span>Tempo fixo de cada vez<small>Ex.: de 1 em 1 hora ou de 2 em 2 horas, revezando até o fim.</small></span></label>
+    </div>
+    <p class="divide-summary" id="divideSummary"></p>
+    <div class="divide-preview" id="dividePreview"></div>
+    <div class="modal-actions">
+      <button class="btn" id="divideCancel" type="button">Cancelar</button>
+      <button class="btn primary" id="divideApply" type="button">Aplicar na escala</button>
     </div>
   </div>
 </div>
@@ -2409,6 +2446,96 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
   $("clearAssignBtn").addEventListener("click", function(){
     if(!window.confirm("Tem certeza que deseja limpar todas as atribuições? (só vale para todos depois de salvar)")) return;
     data.assignmentsData = []; render(); toast("Atribuições limpas. Lembre de salvar a escala.");
+  });
+
+
+  /* ---------- dividir horas automaticamente (teste) ---------- */
+  var divideRows = [];
+  function divideParseTime(v){
+    var m = String(v || "").match(/^(\d{1,2}):(\d{2})$/);
+    return m ? (parseInt(m[1],10) % 24) * 60 + parseInt(m[2],10) : null;
+  }
+  function divideDurTxt(min){
+    min = Math.round(min);
+    if(min < 60) return min + " min";
+    return Math.floor(min/60) + "h" + (min % 60 ? (min % 60 < 10 ? "0" : "") + (min % 60) : "");
+  }
+  function buildDivide(){
+    var start = divideParseTime($("divideStart").value);
+    var end = divideParseTime($("divideEnd").value);
+    var count = Math.max(1, Math.min(30, parseInt($("divideCount").value,10) || 0));
+    var mode = document.querySelector('input[name="divideMode"]:checked').value;
+    $("divideRoundsWrap").hidden = mode !== "equal";
+    $("divideDurationWrap").hidden = mode !== "fixed";
+    divideRows = [];
+    if(start === null || end === null || !count){
+      $("divideSummary").textContent = "Confira o início, o fim e a quantidade de militares.";
+      $("dividePreview").innerHTML = "";
+      $("divideApply").disabled = true;
+      return;
+    }
+    var total = end - start;
+    if(total <= 0) total += 1440;
+    var bounds = [0];
+    if(mode === "equal"){
+      var rounds = parseInt($("divideRounds").value,10) || 0;
+      if(!rounds) rounds = Math.max(1, Math.round(total / (count * 90)));
+      var slots = count * rounds;
+      for(var i = 1; i <= slots; i++) bounds.push(Math.round(total * i / slots));
+    } else {
+      var dur = parseInt($("divideDuration").value,10) || 60;
+      for(var t = dur; t < total; t += dur) bounds.push(t);
+      bounds.push(total);
+    }
+    var totals = [];
+    for(var j = 0; j < bounds.length - 1; j++){
+      var who = j % count;
+      totals[who] = (totals[who] || 0) + (bounds[j+1] - bounds[j]);
+      divideRows.push({
+        id: "",
+        time: fmtMin(start + bounds[j]) + " – " + fmtMin(start + bounds[j+1]),
+        name: "Militar " + (who + 1)
+      });
+    }
+    var minT = Math.min.apply(null, totals), maxT = Math.max.apply(null, totals);
+    $("divideSummary").textContent = divideRows.length + " horários · cada militar tira " +
+      (minT === maxT ? divideDurTxt(minT) + " no total" : "de " + divideDurTxt(minT) + " a " + divideDurTxt(maxT) + " no total") + ".";
+    $("dividePreview").innerHTML = divideRows.map(function(r){
+      return "<div><span>" + esc(r.time) + "</span><strong>" + esc(r.name) + "</strong></div>";
+    }).join("");
+    $("divideApply").disabled = false;
+  }
+  ["divideStart","divideEnd","divideCount","divideRounds","divideDuration"].forEach(function(id){
+    $(id).addEventListener("input", buildDivide);
+    $(id).addEventListener("change", buildDivide);
+  });
+  document.querySelectorAll('input[name="divideMode"]').forEach(function(r){
+    r.addEventListener("change", buildDivide);
+  });
+  $("divideBtn").addEventListener("click", function(){
+    var first = null, last = null;
+    data.scheduleData.forEach(function(item){
+      parseSlots(item.time).forEach(function(slot){
+        if(first === null) first = slot.start;
+        last = slot.end;
+      });
+    });
+    if(first !== null){ $("divideStart").value = fmtMin(first); $("divideEnd").value = fmtMin(last); }
+    buildDivide();
+    $("divideModalBack").classList.add("open");
+  });
+  $("divideCancel").addEventListener("click", function(){ $("divideModalBack").classList.remove("open"); });
+  $("divideModalBack").addEventListener("click", function(e){ if(e.target === this) this.classList.remove("open"); });
+  $("divideApply").addEventListener("click", function(){
+    if(!divideRows.length) return;
+    var previous = JSON.parse(JSON.stringify(data.scheduleData));
+    data.scheduleData = JSON.parse(JSON.stringify(divideRows));
+    renumber(); render();
+    $("divideModalBack").classList.remove("open");
+    toastWithUndo("Horários divididos. Troque Militar 1, Militar 2… pelos nomes e salve a escala.", function(){
+      data.scheduleData = previous; renumber(); render();
+      toast("Divisão desfeita. Lembre de salvar a escala se quiser manter assim.");
+    });
   });
 
   $("editToggle").addEventListener("click", function(){
