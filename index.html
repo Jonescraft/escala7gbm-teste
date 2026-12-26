@@ -188,6 +188,8 @@
 
   .add-row{display:none;width:100%;margin-top:11px;border:1.5px dashed var(--faint);background:transparent;color:var(--muted);border-radius:14px;padding:11px;font-weight:700}
   body.editing .add-row{display:block}
+  .row.conflict{outline:2px solid var(--red);outline-offset:-2px}
+  .row.conflict .status{color:var(--red);font-weight:800}
   .schedule-tools{display:none;grid-template-columns:1fr 1fr;gap:9px;margin-top:11px}
   body.editing .schedule-tools{display:grid}
   .schedule-tools .mini-btn{padding:12px 10px;border-radius:14px;font-size:.98rem}
@@ -982,10 +984,10 @@
       <label id="divideDurationWrap" hidden>Tempo de cada vez<select id="divideDuration"><option value="30">30 minutos</option><option value="45">45 minutos</option><option value="60">1 hora</option><option value="90" selected>1 hora e meia</option><option value="100">1 hora e 40</option><option value="105">1 hora e 45</option><option value="120">2 horas</option><option value="130">2 horas e 10</option><option value="180">3 horas</option><option value="240">4 horas</option></select></label>
     </div>
     <div class="divide-modes">
-      <label><input type="checkbox" id="divideFixedOn"><span>Um militar fica fixo no começo<small>Ex.: um militar das 08:00 ao meio-dia, e o resto do serviço é dividido por igual entre os outros.</small></span></label>
+      <label><input type="checkbox" id="divideFixedOn"><span>Um militar em horário diferenciado<small>Ex.: um militar das 08:00 ao meio-dia, e o resto do serviço é dividido por igual entre os outros.</small></span></label>
       <div id="divideFixedWrap" hidden>
-        <span>Início da hora fixa<button type="button" class="divide-time" id="divideFixedStartBtn">08:00</button><small id="divideFixedStartDate"></small></span>
-        <span>Fim da hora fixa<button type="button" class="divide-time" id="divideFixedBtn">12:00</button><small id="divideFixedDate"></small></span>
+        <span>Início do horário diferenciado<button type="button" class="divide-time" id="divideFixedStartBtn">08:00</button><small id="divideFixedStartDate"></small></span>
+        <span>Fim do horário diferenciado<button type="button" class="divide-time" id="divideFixedBtn">12:00</button><small id="divideFixedDate"></small></span>
       </div>
     </div><input type="hidden" id="divideFixedStart" value="08:00"><input type="hidden" id="divideFixedEnd" value="12:00">
     <div class="divide-modes">
@@ -1280,13 +1282,35 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
     $("assignCount").textContent = data.assignmentsData.length + " itens";
   }
 
+  function conflictIndexes(){
+    var bad = {};
+    var all = [];
+    data.scheduleData.forEach(function(item, index){
+      parseSlots(item.time).forEach(function(slot){
+        all.push({index:index, start:slot.start, end:slot.end});
+      });
+    });
+    for(var i = 0; i < all.length; i++){
+      for(var j = i + 1; j < all.length; j++){
+        if(all[i].index === all[j].index) continue;
+        [-1440,0,1440].forEach(function(shift){
+          if(all[i].start < all[j].end + shift && all[j].start + shift < all[i].end){
+            bad[all[i].index] = true; bad[all[j].index] = true;
+          }
+        });
+      }
+    }
+    return bad;
+  }
   function renderSchedule(info){
+    var conflicts = editing ? conflictIndexes() : {};
     var curIdx = info.current ? info.current.index : -1;
     var nextIdx = info.next ? info.next.index : -1;
     var html = "";
     data.scheduleData.forEach(function(item, index){
       var cls = "row", status = "";
       if(index === swapFirst) cls += " swap-selected";
+      if(conflicts[index]){ cls += " conflict"; status = "Conflito"; }
       if(index === curIdx){ cls += " current"; status = "Na hora"; }
       else if(curIdx !== -1 && index < curIdx){ cls += " done"; status = "Cumprida"; }
       else if(index === nextIdx){ cls += " next"; status = "Próximo"; }
@@ -2354,10 +2378,15 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
       toast("✓ Horário atualizado. Toque em Salvar alterações para guardar.");
       return;
     }
-    data.scheduleData[tp.index].time = value;
+    var editedIndex = tp.index;
+    data.scheduleData[editedIndex].time = value;
     closeTimePicker();
     render();
-    toast("✓ Horário atualizado. Lembre de salvar a escala.");
+    if(conflictIndexes()[editedIndex]){
+      toast("⚠ Atenção: esse horário bate com outro militar da escala. Confira as linhas marcadas Conflito.");
+    } else {
+      toast("✓ Horário atualizado. Lembre de salvar a escala.");
+    }
   });
 
   /* ---------- edição (login obrigatório) ---------- */
@@ -2586,7 +2615,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
     var totals = [];
     var fixedInserted = false;
     function pushFixed(){
-      divideRows.push({id:"", time: fmtMin(start + fixedFrom) + " – " + fmtMin(start + fixedFrom + fixedLen), name:"Militar fixo"});
+      divideRows.push({id:"", time: fmtMin(start + fixedFrom) + " – " + fmtMin(start + fixedFrom + fixedLen), name:"Militar (horário diferenciado)"});
       fixedInserted = true;
     }
     for(var j = 0; j < bounds.length - 1; j++){
@@ -2606,7 +2635,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
     $("divideStartDate").textContent = data.serviceStart ? longDate(data.serviceStart) : "";
     $("divideEndDate").textContent = data.serviceStart ? longDate(addDaysISO(data.serviceStart, end <= start ? 1 : 0)) : "";
     $("divideSummary").textContent = divideRows.length + " horários · " + divideDurTxt(total) + " de serviço"
-      + (fixedLen > 0 ? " · fixo " + divideDurTxt(fixedLen) + ", resto " + divideDurTxt(restTotal) : "")
+      + (fixedLen > 0 ?  · horário diferenciado " + divideDurTxt(fixedLen) + ", resto " + divideDurTxt(restTotal) : "")
       + " · cada militar do revezamento tira " +
       (minT === maxT ? divideDurTxt(minT) + " no total" : "de " + divideDurTxt(minT) + " a " + divideDurTxt(maxT) + " no total") + ".";
     $("dividePreview").innerHTML = divideRows.map(function(r, idx){
@@ -2668,7 +2697,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
     tp.start = {h: Math.floor(st/60), m: st % 60};
     tp.end = {h: Math.floor(en/60), m: en % 60};
     tp.extra = [];
-    $("timeModalHint").textContent = "Hora fixa — escolha o início e o fim. A data muda sozinha ao passar da meia-noite.";
+    $("timeModalHint").textContent = "Horário diferenciado — escolha o início e o fim. A data muda sozinha ao passar da meia-noite.";
     $("divideModalBack").classList.remove("open");
     tpUpdateLabels();
     $("timeModalBack").classList.add("open");
