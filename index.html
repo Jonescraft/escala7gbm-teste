@@ -2,7 +2,7 @@
 <html lang="pt-BR" data-theme="light">
 <head>
 <meta charset="utf-8" />
-<script>try{var t=localStorage.getItem("escala7gbm-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+<script>try{var t=localStorage.getItem("escala7gbm-theme");if(t!=="dark"&&t!=="light"){var m=document.cookie.match(/(?:^|; )escala7gbm-theme=(dark|light)/);t=m?m[1]:null;}if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
@@ -2507,6 +2507,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
       var next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
       root.setAttribute("data-theme", next);
       try{ localStorage.setItem("escala7gbm-theme", next); }catch(e){}
+      try{ document.cookie = "escala7gbm-theme=" + next + "; max-age=31536000; path=/; SameSite=Lax"; }catch(e){}
       syncThemeLabel();
     });
   })();
