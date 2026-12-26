@@ -2572,6 +2572,17 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
     function restToClock(offset){
       return start + (fixedLen > 0 && offset >= fixedFrom ? offset + fixedLen : offset);
     }
+    var bounds = [0];
+    if(mode === "equal"){
+      var rounds = parseInt($("divideRounds").value,10) || 0;
+      if(!rounds) rounds = Math.max(1, Math.round(restTotal / (count * 90)));
+      var slots = count * rounds;
+      for(var i = 1; i <= slots; i++) bounds.push(Math.round(restTotal * i / slots));
+    } else {
+      var dur = parseInt($("divideDuration").value,10) || 60;
+      for(var t = dur; t < restTotal; t += dur) bounds.push(t);
+      bounds.push(restTotal);
+    }
     var totals = [];
     var fixedInserted = false;
     function pushFixed(){
