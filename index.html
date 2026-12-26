@@ -291,6 +291,8 @@
   html[data-theme="light"] .divide-grid input,html[data-theme="light"] .divide-grid select{color-scheme:light}
   .divide-grid label small{display:block;margin-top:5px;font-weight:600;color:var(--muted);text-transform:capitalize}
   .divide-time{display:block;width:100%;margin-top:7px;background:var(--row);border:1.5px solid var(--line);color:var(--text);border-radius:14px;padding:12px;font-family:inherit;font-size:1.15rem;font-weight:800;text-align:left}
+  #divideFixedWrap{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  #divideFixedWrap[hidden]{display:none}
   .divide-modes{display:grid;gap:9px;margin:14px 0}
   .divide-modes label{display:flex;gap:10px;align-items:flex-start;background:var(--row);border:1.5px solid var(--line);border-radius:14px;padding:12px;font-weight:700;cursor:pointer}
   .divide-modes small{display:block;color:var(--muted);font-weight:600;margin-top:2px;line-height:1.35}
@@ -981,7 +983,7 @@
     </div>
     <div class="divide-modes">
       <label><input type="checkbox" id="divideFixedOn"><span>Um militar fica fixo no começo<small>Ex.: um militar das 08:00 ao meio-dia, e o resto do serviço é dividido por igual entre os outros.</small></span></label>
-      <div id="divideFixedWrap" hidden style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div id="divideFixedWrap" hidden>
         <span>Início da hora fixa<button type="button" class="divide-time" id="divideFixedStartBtn">08:00</button><small id="divideFixedStartDate"></small></span>
         <span>Fim da hora fixa<button type="button" class="divide-time" id="divideFixedBtn">12:00</button><small id="divideFixedDate"></small></span>
       </div>
@@ -2620,8 +2622,8 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
       });
     });
     if(first !== null){ $("divideStart").value = fmtMin(first); $("divideEnd").value = fmtMin(last); $("divideFixedStart").value = fmtMin(first); }
-    buildDivide();
     $("divideModalBack").classList.add("open");
+    try { buildDivide(); } catch(err){ toast("Erro ao montar a divisão: " + err.message); }
   });
 
   function openDivideTime(which){
