@@ -982,23 +982,23 @@
       <label id="divideDurationWrap" hidden>Tempo de cada vez<select id="divideDuration"><option value="30">30 minutos</option><option value="45">45 minutos</option><option value="60">1 hora</option><option value="90" selected>1 hora e meia</option><option value="100">1 hora e 40</option><option value="105">1 hora e 45</option><option value="120">2 horas</option><option value="130">2 horas e 10</option><option value="180">3 horas</option><option value="240">4 horas</option></select></label>
     </div>
     <div class="divide-modes">
-      <label>Militares em horário diferenciado<select id="divideFixedQty"><option value="0">Nenhum</option><option value="1">1 militar</option><option value="2">2 militares</option><option value="3">3 militares</option></select><small>Ex.: um militar das 08:00 ao meio-dia. Eles fazem parte do total de militares; o resto do serviço é dividido por igual entre os outros.</small></label>
+      <label>Horários já definidos<select id="divideFixedQty"><option value="0">Nenhum</option><option value="1">1 horário</option><option value="2">2 horários</option><option value="3">3 horários</option></select><small>Ex.: um militar já definido das 08:00 ao meio-dia. Esses militares fazem parte do total; as horas que sobram são divididas por igual entre os outros.</small></label>
       <div class="divide-fixed-block" id="divideFixedWrap1" hidden>
-        <strong>Militar diferenciado 1</strong>
+        <strong>Horário já definido 1</strong>
         <div id="divideFixedGrid1">
           <span>Início<button type="button" class="divide-time" id="divideFixedStartBtn1">08:00</button><small id="divideFixedStartDate1"></small></span>
           <span>Fim<button type="button" class="divide-time" id="divideFixedBtn1">12:00</button><small id="divideFixedDate1"></small></span>
         </div>
       </div><input type="hidden" id="divideFixedStart1" value="08:00"><input type="hidden" id="divideFixedEnd1" value="12:00">
       <div class="divide-fixed-block" id="divideFixedWrap2" hidden>
-        <strong>Militar diferenciado 2</strong>
+        <strong>Horário já definido 2</strong>
         <div id="divideFixedGrid2">
           <span>Início<button type="button" class="divide-time" id="divideFixedStartBtn2">08:00</button><small id="divideFixedStartDate2"></small></span>
           <span>Fim<button type="button" class="divide-time" id="divideFixedBtn2">12:00</button><small id="divideFixedDate2"></small></span>
         </div>
       </div><input type="hidden" id="divideFixedStart2" value="08:00"><input type="hidden" id="divideFixedEnd2" value="12:00">
       <div class="divide-fixed-block" id="divideFixedWrap3" hidden>
-        <strong>Militar diferenciado 3</strong>
+        <strong>Horário já definido 3</strong>
         <div id="divideFixedGrid3">
           <span>Início<button type="button" class="divide-time" id="divideFixedStartBtn3">08:00</button><small id="divideFixedStartDate3"></small></span>
           <span>Fim<button type="button" class="divide-time" id="divideFixedBtn3">12:00</button><small id="divideFixedDate3"></small></span>
@@ -2647,7 +2647,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
     var totals = [];
     var fixedInserted = {};
     function pushFixed(f){
-      divideRows.push({id:"", time: fmtMin(start + f.from) + " – " + fmtMin(start + f.from + f.len), name:"Militar diferenciado " + f.n});
+      divideRows.push({id:"", time: fmtMin(start + f.from) + " – " + fmtMin(start + f.from + f.len), name:"Militar (horário definido " + f.n + ")"});
       fixedInserted[f.n] = true;
     }
     for(var j = 0; j < bounds.length - 1; j++){
@@ -2670,7 +2670,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
     $("divideStartDate").textContent = data.serviceStart ? longDate(data.serviceStart) : "";
     $("divideEndDate").textContent = data.serviceStart ? longDate(addDaysISO(data.serviceStart, end <= start ? 1 : 0)) : "";
     $("divideSummary").textContent = divideRows.length + " horários · " + divideDurTxt(total) + " de serviço"
-      + (fixedList.length ? " · " + fixedList.length + " em horário diferenciado, " + count + " revezando o resto (" + divideDurTxt(restTotal) + ")" : "")
+      + (fixedList.length ? " · " + fixedList.length + " com horário já definido, " + count + " revezando o resto (" + divideDurTxt(restTotal) + ")" : "")
       + " · cada militar do revezamento tira " +
       (minT === maxT ? divideDurTxt(minT) + " no total" : "de " + divideDurTxt(minT) + " a " + divideDurTxt(maxT) + " no total") + ".";
     $("dividePreview").innerHTML = divideRows.map(function(r, idx){
@@ -2734,7 +2734,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
     tp.start = {h: Math.floor(st/60), m: st % 60};
     tp.end = {h: Math.floor(en/60), m: en % 60};
     tp.extra = [];
-    $("timeModalHint").textContent = "Horário diferenciado — escolha o início e o fim. A data muda sozinha ao passar da meia-noite.";
+    $("timeModalHint").textContent = "Horário já definido — escolha o início e o fim. A data muda sozinha ao passar da meia-noite.";
     $("divideModalBack").classList.remove("open");
     tpUpdateLabels();
     $("timeModalBack").classList.add("open");
