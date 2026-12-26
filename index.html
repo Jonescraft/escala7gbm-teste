@@ -1310,10 +1310,10 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
     data.scheduleData.forEach(function(item, index){
       var cls = "row", status = "";
       if(index === swapFirst) cls += " swap-selected";
-      if(conflicts[index]){ cls += " conflict"; status = "Conflito"; }
       if(index === curIdx){ cls += " current"; status = "Na hora"; }
       else if(curIdx !== -1 && index < curIdx){ cls += " done"; status = "Cumprida"; }
       else if(index === nextIdx){ cls += " next"; status = "Próximo"; }
+      if(conflicts[index]){ cls += " conflict"; status = "Conflito"; }
       html += '<div class="' + cls + '">'
         + '<span class="num">' + esc(item.id || (index+1)) + '</span>'
         + '<button type="button" class="time" data-row-edit="schedule" data-index="' + index + '" data-field="time" aria-label="Editar horário ' + esc(item.time || "vazio") + (item.name ? " de " + esc(item.name.trim()) : "") + '">' + esc(item.time || "—") + '</button>'
