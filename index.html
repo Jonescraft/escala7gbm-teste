@@ -956,6 +956,10 @@
       <label id="divideDurationWrap" hidden>Tempo de cada vez<select id="divideDuration"><option value="30">30 minutos</option><option value="45">45 minutos</option><option value="60">1 hora</option><option value="90" selected>1 hora e meia</option><option value="100">1 hora e 40</option><option value="105">1 hora e 45</option><option value="120">2 horas</option><option value="130">2 horas e 10</option><option value="180">3 horas</option><option value="240">4 horas</option></select></label>
     </div>
     <div class="divide-modes">
+      <label><input type="checkbox" id="divideFixedOn"><span>Um militar fica fixo no começo<small>Ex.: um militar das 08:00 ao meio-dia, e o resto do serviço é dividido por igual entre os outros.</small></span></label>
+      <label id="divideFixedWrap" hidden><span style="flex:1">Fixo até<button type="button" class="divide-time" id="divideFixedBtn">12:00</button><small id="divideFixedDate"></small></span></label>
+    </div><input type="hidden" id="divideFixedEnd" value="12:00">
+    <div class="divide-modes">
       <label><input type="radio" name="divideMode" value="equal" checked><span>Dividir por igual, revezando<small>Todos tiram o mesmo total de horas, em voltas.</small></span></label>
       <label><input type="radio" name="divideMode" value="fixed"><span>Tempo fixo de cada vez<small>Ex.: de 1 em 1 hora ou de 2 em 2 horas, revezando até o fim.</small></span></label>
     </div>
@@ -2065,7 +2069,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
           var sl = parseSlots(item.time);
           if(sl.length) svcStart = sl[0].start % 1440;
         });
-        var startDay = (tp.scope !== "divide" && svcStart !== null && startMin < svcStart) ? 1 : 0;
+        var startDay = (tp.scope !== "divide" && tp.scope !== "divideFixed" && svcStart !== null && startMin < svcStart) ? 1 : 0;
         var endDay = startDay + (endMin <= startMin ? 1 : 0);
         dateTxt = " · " + longDate(addDaysISO(data.serviceStart, startDay))
           + " → " + longDate(addDaysISO(data.serviceStart, endDay));
@@ -2115,7 +2119,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
   }
   function closeTimePicker(){
     $("timeModalBack").classList.remove("open");
-    if(tp.scope === "divide"){
+    if(tp.scope === "divide" || tp.scope === "divideFixed"){
       tp.scope = "main";
       buildDivide();
       $("divideModalBack").classList.add("open");
@@ -2285,6 +2289,11 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
   $("tpCancel").addEventListener("click", closeTimePicker);
   $("timeModalBack").addEventListener("click", function(e){ if(e.target === this) closeTimePicker(); });
   $("tpConfirm").addEventListener("click", function(){
+    if(tp.scope === "divideFixed"){
+      $("divideFixedEnd").value = pad2(tp.end.h) + ":" + pad2(tp.end.m);
+      closeTimePicker();
+      return;
+    }
     if(tp.scope === "divide"){
       $("divideStart").value = pad2(tp.start.h) + ":" + pad2(tp.start.m);
       $("divideEnd").value = pad2(tp.end.h) + ":" + pad2(tp.end.m);
@@ -2502,24 +2511,41 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
     }
     var total = end - start;
     if(total <= 0) total += 1440;
+    var fixedOn = $("divideFixedOn").checked;
+    var fixedEnd = divideParseTime($("divideFixedEnd").value);
+    var fixedLen = 0;
+    if(fixedOn && fixedEnd !== null){
+      fixedLen = fixedEnd - start;
+      if(fixedLen <= 0) fixedLen += 1440;
+      if(fixedLen >= total) fixedLen = 0;
+    }
+    $("divideFixedWrap").hidden = !fixedOn;
+    $("divideFixedBtn").textContent = $("divideFixedEnd").value;
+    $("divideFixedDate").textContent = data.serviceStart && fixedEnd !== null
+      ? longDate(addDaysISO(data.serviceStart, fixedEnd <= start ? 1 : 0)) : "";
+    var restTotal = total - fixedLen;
+    var restStart = start + fixedLen;
     var bounds = [0];
     if(mode === "equal"){
       var rounds = parseInt($("divideRounds").value,10) || 0;
-      if(!rounds) rounds = Math.max(1, Math.round(total / (count * 90)));
+      if(!rounds) rounds = Math.max(1, Math.round(restTotal / (count * 90)));
       var slots = count * rounds;
-      for(var i = 1; i <= slots; i++) bounds.push(Math.round(total * i / slots));
+      for(var i = 1; i <= slots; i++) bounds.push(Math.round(restTotal * i / slots));
     } else {
       var dur = parseInt($("divideDuration").value,10) || 60;
-      for(var t = dur; t < total; t += dur) bounds.push(t);
-      bounds.push(total);
+      for(var t = dur; t < restTotal; t += dur) bounds.push(t);
+      bounds.push(restTotal);
     }
     var totals = [];
+    if(fixedLen > 0){
+      divideRows.push({id:"", time: fmtMin(start) + " – " + fmtMin(start + fixedLen), name:"Militar fixo"});
+    }
     for(var j = 0; j < bounds.length - 1; j++){
       var who = j % count;
       totals[who] = (totals[who] || 0) + (bounds[j+1] - bounds[j]);
       divideRows.push({
         id: "",
-        time: fmtMin(start + bounds[j]) + " – " + fmtMin(start + bounds[j+1]),
+        time: fmtMin(restStart + bounds[j]) + " – " + fmtMin(restStart + bounds[j+1]),
         name: "Militar " + (who + 1)
       });
     }
@@ -2528,15 +2554,19 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
     $("divideEndBtn").textContent = $("divideEnd").value;
     $("divideStartDate").textContent = data.serviceStart ? longDate(data.serviceStart) : "";
     $("divideEndDate").textContent = data.serviceStart ? longDate(addDaysISO(data.serviceStart, end <= start ? 1 : 0)) : "";
-    $("divideSummary").textContent = divideRows.length + " horários · " + divideDurTxt(total) + " de serviço · cada militar tira " +
+    $("divideSummary").textContent = divideRows.length + " horários · " + divideDurTxt(total) + " de serviço"
+      + (fixedLen > 0 ? " · fixo " + divideDurTxt(fixedLen) + ", resto " + divideDurTxt(restTotal) : "")
+      + " · cada militar do revezamento tira " +
       (minT === maxT ? divideDurTxt(minT) + " no total" : "de " + divideDurTxt(minT) + " a " + divideDurTxt(maxT) + " no total") + ".";
     $("dividePreview").innerHTML = divideRows.map(function(r, idx){
-      var nextDay = (start + bounds[idx+1]) >= 1440 && (start + bounds[idx]) < 1440;
+      var rowStart = fixedLen > 0 && idx === 0 ? start : restStart + bounds[idx - (fixedLen > 0 ? 1 : 0)];
+      var rowEnd = fixedLen > 0 && idx === 0 ? start + fixedLen : restStart + bounds[idx - (fixedLen > 0 ? 1 : 0) + 1];
+      var nextDay = rowEnd >= 1440 && rowStart < 1440;
       return "<div><span>" + esc(r.time) + (nextDay ? " (vira o dia)" : "") + "</span><strong>" + esc(r.name) + "</strong></div>";
     }).join("");
     $("divideApply").disabled = false;
   }
-  ["divideStart","divideEnd","divideCount","divideRounds","divideDuration"].forEach(function(id){
+  ["divideStart","divideEnd","divideCount","divideRounds","divideDuration","divideFixedOn","divideFixedEnd"].forEach(function(id){
     $(id).addEventListener("input", buildDivide);
     $(id).addEventListener("change", buildDivide);
   });
@@ -2571,6 +2601,19 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
     $("timeModalBack").classList.add("open");
     requestAnimationFrame(setWheels);
   }
+  $("divideFixedBtn").addEventListener("click", function(){
+    tp.index = -2; tp.scope = "divideFixed"; tp.which = "end";
+    var st = divideParseTime($("divideStart").value) || 0;
+    var en = divideParseTime($("divideFixedEnd").value) || 0;
+    tp.start = {h: Math.floor(st/60), m: st % 60};
+    tp.end = {h: Math.floor(en/60), m: en % 60};
+    tp.extra = [];
+    $("timeModalHint").textContent = "Militar fixo no começo — escolha até que horas ele fica. A data muda sozinha ao passar da meia-noite.";
+    $("divideModalBack").classList.remove("open");
+    tpUpdateLabels();
+    $("timeModalBack").classList.add("open");
+    requestAnimationFrame(setWheels);
+  });
   $("divideStartBtn").addEventListener("click", function(){ openDivideTime("start"); });
   $("divideEndBtn").addEventListener("click", function(){ openDivideTime("end"); });
   $("divideCancel").addEventListener("click", function(){ $("divideModalBack").classList.remove("open"); });
