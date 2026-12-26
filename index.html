@@ -2624,6 +2624,15 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
   document.querySelectorAll('input[name="divideMode"]').forEach(function(r){
     r.addEventListener("change", buildDivide);
   });
+
+  $("divideFixedOn").addEventListener("change", function(){
+    if(this.checked){
+      var st = divideParseTime($("divideStart").value) || 0;
+      $("divideFixedStart").value = fmtMin(st);
+      $("divideFixedEnd").value = fmtMin(st + 240);
+      buildDivide();
+    }
+  });
   $("divideBtn").addEventListener("click", function(){
     var first = null, last = null;
     data.scheduleData.forEach(function(item){
