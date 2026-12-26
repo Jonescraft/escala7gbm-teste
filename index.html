@@ -1381,7 +1381,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
       card.innerHTML =
         '<div class="now-head"><span class="live-dot" aria-hidden="true"></span>'
         + '<span class="now-label">Atenção</span></div>'
-        + '<div class="now-name now-warning">Agora não há militar no horário atual</div>'
+        +  '<div class="now-name now-warning">' + (wait > 120 ? 'Escala anterior encerrada — nova escala ainda não montada' : 'Agora não há militar no horário atual') + '</div>'
         + '<div class="now-sub"><span>Próximo: <strong>' + esc(info.next.item.name.trim()) + '</strong> (' + fmtMin(info.next.slot.start) + " – " + fmtMin(info.next.slot.end) + ')</span>'
         + '<span>Assume em <strong>' + waitTxt + '</strong></span></div>';
     } else {
@@ -2986,6 +2986,13 @@ appId: "1:865331635913:web:978cbf42188e89001ccf18"
     var dates = deriveServiceDates(next.dateDisplay);
     next.serviceStart = dates ? dates.start : null;
     next.serviceEnd = dates ? dates.end : null;
+    var todayISO = toISODate(new Date());
+    if(next.serviceStart && next.serviceStart < todayISO){
+      next.serviceStart = todayISO;
+      next.serviceEnd = addDaysISO(todayISO, 1);
+      next.dateDisplay = formatDateDisplay(next.serviceStart, next.serviceEnd);
+      if(serverFull) serverFull.dateDisplay = next.dateDisplay;
+    }
     data = next;
     cancelSwap();
     hideSyncStatus();
