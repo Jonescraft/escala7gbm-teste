@@ -106,6 +106,7 @@
   .now-label{font-family:"Barlow Condensed",sans-serif;font-weight:700;letter-spacing:.16em;font-size:1.05rem;text-transform:uppercase}
   .now-slot{margin-left:auto;background:#000;color:var(--yellow);font-weight:800;border-radius:999px;padding:6px 14px;font-variant-numeric:tabular-nums;font-size:1rem}
   .now-name{font-family:"Barlow Condensed",sans-serif;font-size:clamp(2.6rem,9vw,4.4rem);font-weight:700;line-height:1;margin:8px 0 4px;text-transform:uppercase}
+  .now-name.now-warning{font-size:clamp(1.9rem,7vw,3.1rem);line-height:1.05}
   .now-sub{display:flex;flex-wrap:wrap;gap:8px 20px;font-weight:600;font-size:1.02rem}
   .progress{height:10px;background:rgba(0,0,0,.22);border-radius:999px;margin-top:16px;overflow:hidden}
   .progress>i{display:block;height:100%;background:var(--red);border-radius:999px;transition:width 1s linear}
@@ -1262,11 +1263,10 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
         : wait + " min";
       card.innerHTML =
         '<div class="now-head"><span class="live-dot" aria-hidden="true"></span>'
-        + '<span class="now-label">Próxima hora</span>'
-        + '<span class="now-slot">' + fmtMin(info.next.slot.start) + " – " + fmtMin(info.next.slot.end) + '</span></div>'
-        + '<div class="now-name">' + esc(info.next.item.name.trim()) + '</div>'
-        + '<div class="now-sub"><span>Assume em <strong>' + waitTxt + '</strong></span>'
-        + '<span>Agora não há militar em horário de escala.</span></div>';
+        + '<span class="now-label">Atenção</span></div>'
+        + '<div class="now-name now-warning">Agora não há militar no horário atual</div>'
+        + '<div class="now-sub"><span>Próximo: <strong>' + esc(info.next.item.name.trim()) + '</strong> (' + fmtMin(info.next.slot.start) + " – " + fmtMin(info.next.slot.end) + ')</span>'
+        + '<span>Assume em <strong>' + waitTxt + '</strong></span></div>';
     } else {
       card.innerHTML =
         '<div class="now-head"><span class="now-label">Escala de hora</span></div>'
