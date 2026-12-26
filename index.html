@@ -1394,12 +1394,12 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
   function shareText(info, sourceData){
     var source = sourceData || data;
     var lines = [];
-    lines.push("🚨 *" + source.mainTitle + "*");
+    lines.push("*" + source.mainTitle + "*");
     lines.push("*" + source.dateDisplay + "*");
     lines.push("*" + commanderDisplay(source.commanderText) + "*");
     lines.push("");
     if(info && info.current){
-      lines.push("🟡 *NA HORA AGORA: " + info.current.item.name.trim() + "* (" + fmtMin(info.current.slot.start) + "–" + fmtMin(info.current.slot.end) + ")");
+      lines.push("*NA HORA AGORA: " + info.current.item.name.trim() + "* (" + fmtMin(info.current.slot.start) + "–" + fmtMin(info.current.slot.end) + ")");
       lines.push("");
     }
     lines.push("*" + source.scheduleTitle.toUpperCase() + "*");
@@ -2927,19 +2927,19 @@ appId: "1:865331635913:web:978cbf42188e89001ccf18"
     out.scheduleData = ((source && source.scheduleData) || [])
       .filter(function(i){ return i && (i.time || i.name); })
       .map(function(i){
-        var item = clone(i);
-        item.id = i.id != null ? String(i.id) : "";
-        item.time = i.time != null ? String(i.time) : "";
-        item.name = i.name != null ? String(i.name) : "";
-        return item;
+        return {
+          id: i.id != null ? String(i.id) : "",
+          time: i.time != null ? String(i.time) : "",
+          name: i.name != null ? String(i.name) : ""
+        };
       });
     out.assignmentsData = ((source && source.assignmentsData) || [])
       .filter(function(i){ return i && (i.vehicle || i.responsible); })
       .map(function(i){
-        var item = clone(i);
-        item.vehicle = i.vehicle != null ? String(i.vehicle) : "";
-        item.responsible = i.responsible != null ? String(i.responsible) : "";
-        return item;
+        return {
+          vehicle: i.vehicle != null ? String(i.vehicle) : "",
+          responsible: i.responsible != null ? String(i.responsible) : ""
+        };
       });
     return out;
   }
@@ -2982,6 +2982,7 @@ appId: "1:865331635913:web:978cbf42188e89001ccf18"
     var next = editablePayload(full);
     EDITABLE_FIELDS.forEach(function(f){
       if(!next[f] && SNAPSHOT[f]) next[f] = SNAPSHOT[f];
+      if(serverFull && !serverFull[f] && next[f]) serverFull[f] = next[f];
     });
     var dates = deriveServiceDates(next.dateDisplay);
     next.serviceStart = dates ? dates.start : null;
