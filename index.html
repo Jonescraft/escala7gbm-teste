@@ -234,6 +234,9 @@
   .modal textarea{width:100%;background:var(--row);border:1.5px solid var(--line);color:var(--text);border-radius:14px;padding:13px;font-family:inherit;font-size:1.05rem;resize:vertical;min-height:96px}
   .modal textarea:focus{outline:2px solid var(--yellow);border-color:transparent}
   .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+  .help-modal{position:relative}
+  .help-close-x{position:absolute;top:10px;right:10px;width:42px;height:42px;border:none;border-radius:50%;background:#d92d20;color:#fff;font-size:1.45rem;font-weight:800;line-height:1;cursor:pointer;display:grid;place-items:center;box-shadow:0 4px 14px rgba(217,45,32,.35)}
+  .help-close-x:active{transform:scale(.96)}
   .exit-actions{display:grid;gap:10px;margin-top:18px}
   .exit-actions .btn{justify-content:center;padding:15px 18px;font-size:1.05rem;min-height:54px}
   .exit-actions .btn:disabled{opacity:.55}
@@ -925,7 +928,8 @@
 </div>
 
 <div class="modal-back" id="helpModalBack" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
-  <div class="modal">
+  <div class="modal help-modal">
+    <button class="help-close-x" id="helpCloseX" type="button" aria-label="Fechar ajuda">×</button>
     <h3 id="helpTitle">Como usar</h3>
     <ul class="help-list">
       <li>O cartão <strong>amarelo piscando</strong> mostra quem está na hora agora, quanto falta para a troca e quem é o próximo.</li>
@@ -2500,6 +2504,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
 
   $("helpBtn").addEventListener("click", function(){ $("helpModalBack").classList.add("open"); });
   $("helpClose").addEventListener("click", function(){ $("helpModalBack").classList.remove("open"); });
+  $("helpCloseX").addEventListener("click", function(){ $("helpModalBack").classList.remove("open"); });
   $("helpModalBack").addEventListener("click", function(e){ if(e.target === this) this.classList.remove("open"); });
   document.addEventListener("keydown", function(e){
     if((e.key === "Enter" || e.key === " ") && e.target && e.target.closest){
