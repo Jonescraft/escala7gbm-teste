@@ -188,6 +188,11 @@
 
   .add-row{display:none;width:100%;margin-top:11px;border:1.5px dashed var(--faint);background:transparent;color:var(--muted);border-radius:14px;padding:11px;font-weight:700}
   body.editing .add-row{display:block}
+  .schedule-tools{display:none;grid-template-columns:1fr 1fr;gap:9px;margin-top:11px}
+  body.editing .schedule-tools{display:grid}
+  .schedule-tools .mini-btn{padding:12px 10px;border-radius:14px;font-size:.98rem}
+  .schedule-tools .add-row{margin-top:0}
+
   .del-btn{display:none;flex:none;width:36px;height:36px;min-height:36px;border-radius:11px;border:1px solid rgba(255,138,128,.45);background:rgba(213,0,0,.14);color:#ff8a80;font-size:1.15rem;line-height:1;place-items:center}
   body.editing .del-btn{display:grid}
   .row .del-btn,.assign-row .del-btn{grid-column:auto}
@@ -786,7 +791,6 @@
     <div class="edit-groups">
       <button class="mini-btn save edit-save" id="saveBtn" type="button">Salvar escala</button>
       <div class="edit-group"><span>Montar a escala</span>
-        <button class="mini-btn highlight" id="divideBtn" type="button">Dividir horas</button>
         <button class="mini-btn" id="swapBtn" type="button">Trocar dois militares</button>
         <button class="mini-btn" id="addFiveBtn" type="button">+5 linhas</button>
       </div>
@@ -831,7 +835,10 @@
         <span class="count" id="scheduleCount"></span>
       </div>
       <div class="rows" id="scheduleRows"></div>
-      <button class="add-row" id="addScheduleRow" type="button">+ Adicionar linha na escala</button>
+      <div class="schedule-tools">
+        <button class="mini-btn highlight" id="divideBtn" type="button">Dividir horas</button>
+        <button class="add-row" id="addScheduleRow" type="button">+ Adicionar linha</button>
+      </div>
     </section>
 
     <div>
