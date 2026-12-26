@@ -271,6 +271,8 @@
   html[data-theme="light"] .row.swap-selected{background:#fff3c4}
 
   /* ---------- data por calendário ---------- */
+  .tp-seg-row{display:flex;align-items:center;gap:6px}
+  .tp-type-btn{flex:none;width:38px;height:38px;border-radius:12px;border:1.5px solid var(--line);background:var(--row);color:var(--muted);font-size:1.05rem}
   .divide-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
   .divide-grid label{font-weight:700;font-size:.92rem;color:var(--muted)}
   .divide-grid input,.divide-grid select{display:block;width:100%;margin-top:7px;background:var(--row);border:1.5px solid var(--line);color:var(--text);border-radius:14px;padding:12px;font-family:inherit;font-size:1.05rem;color-scheme:dark}
@@ -871,8 +873,8 @@
     <h3 id="timeModalTitle">Editar horário</h3>
     <p id="timeModalHint">Gire as roletas, use as setas ou digite o horário.</p>
     <div class="tp-seg" aria-label="Escolher início ou fim do turno">
-      <div id="tpSegStart" class="active">Início<input class="tp-seg-time" id="tpStartInput" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="5" value="13:00" aria-label="Horário de início, digite como 07:30"></div>
-      <div id="tpSegEnd">Fim<input class="tp-seg-time" id="tpEndInput" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="5" value="14:00" aria-label="Horário de fim, digite como 07:30"></div>
+      <div id="tpSegStart" class="active">Início<span class="tp-seg-row"><input class="tp-seg-time" id="tpStartInput" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="5" value="13:00" readonly aria-label="Horário de início"><button type="button" class="tp-type-btn" id="tpTypeStart" aria-label="Digitar horário de início">✎</button></span></div>
+      <div id="tpSegEnd">Fim<span class="tp-seg-row"><input class="tp-seg-time" id="tpEndInput" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="5" value="14:00" readonly aria-label="Horário de fim"><button type="button" class="tp-type-btn" id="tpTypeEnd" aria-label="Digitar horário de fim">✎</button></span></div>
     </div>
     <div class="tp-labels" aria-hidden="true"><span>Hora</span><span>Minutos</span></div>
     <div class="tp-wheels">
@@ -2283,11 +2285,22 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
   $("tpSegEnd").addEventListener("click", function(){ tpSelect("end"); });
   [["tpStartInput", "start"], ["tpEndInput", "end"]].forEach(function(pair){
     var input = $(pair[0]), which = pair[1];
-    input.addEventListener("focus", function(){ tpSelect(which); input.select(); });
+    input.addEventListener("focus", function(){ tpSelect(which); if(!input.readOnly) input.select(); });
     input.addEventListener("keydown", function(e){
       if(e.key === "Enter"){ e.preventDefault(); applyTypedTime(which); input.select(); }
     });
-    input.addEventListener("blur", function(){ applyTypedTime(which); });
+    input.addEventListener("blur", function(){ if(!input.readOnly){ applyTypedTime(which); input.readOnly = true; } });
+  });
+
+  [["tpTypeStart","tpStartInput","start"],["tpTypeEnd","tpEndInput","end"]].forEach(function(t){
+    $(t[0]).addEventListener("click", function(e){
+      e.stopPropagation();
+      tpSelect(t[2]);
+      var input = $(t[1]);
+      input.readOnly = false;
+      input.focus();
+      input.select();
+    });
   });
   $("tpCancel").addEventListener("click", closeTimePicker);
   $("timeModalBack").addEventListener("click", function(e){ if(e.target === this) closeTimePicker(); });
