@@ -2,6 +2,7 @@
 <html lang="pt-BR" data-theme="light">
 <head>
 <meta charset="utf-8" />
+<script>try{var t=localStorage.getItem("escala7gbm-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
@@ -676,6 +677,7 @@
 
   /* ---------- tela de boas-vindas ---------- */
   #introSplash{position:fixed;inset:0;z-index:9999;background:#fff;display:grid;place-items:center;opacity:1;transition:opacity .7s ease}
+  html[data-theme="dark"] #introSplash{background:var(--navy-950)}
   #introSplash.hide{opacity:0;pointer-events:none}
   #introSplash img{width:min(72vw,340px);max-height:72vh;object-fit:contain;display:block;animation:introBrasao .45s ease both}
   @keyframes introBrasao{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
@@ -2495,12 +2497,19 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
   $("whatsClose").addEventListener("click", function(){ $("whatsModalBack").classList.remove("open"); });
   $("whatsModalBack").addEventListener("click", function(e){ if(e.target === this) this.classList.remove("open"); });
 
-  $("themeBtn").addEventListener("click", function(){
+  (function(){
     var root = document.documentElement;
-    var light = root.getAttribute("data-theme") !== "light";
-    root.setAttribute("data-theme", light ? "light" : "dark");
-    $("themeLabel").textContent = light ? "Tema escuro" : "Tema claro";
-  });
+    function syncThemeLabel(){
+      $("themeLabel").textContent = root.getAttribute("data-theme") === "light" ? "Tema escuro" : "Tema claro";
+    }
+    syncThemeLabel();
+    $("themeBtn").addEventListener("click", function(){
+      var next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
+      root.setAttribute("data-theme", next);
+      try{ localStorage.setItem("escala7gbm-theme", next); }catch(e){}
+      syncThemeLabel();
+    });
+  })();
 
   $("helpBtn").addEventListener("click", function(){ $("helpModalBack").classList.add("open"); });
   $("helpClose").addEventListener("click", function(){ $("helpModalBack").classList.remove("open"); });
