@@ -2057,10 +2057,21 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
       var durTxt = dur >= 60
         ? Math.floor(dur/60) + "h" + (dur % 60 ? " " + (dur % 60) + "min" : "")
         : dur + " min";
+      var dateTxt = "";
+      if(data.serviceStart){
+        var svcStart = null;
+        data.scheduleData.forEach(function(item){
+          if(svcStart !== null) return;
+          var sl = parseSlots(item.time);
+          if(sl.length) svcStart = sl[0].start % 1440;
+        });
+        var startDay = (tp.scope !== "divide" && svcStart !== null && startMin < svcStart) ? 1 : 0;
+        var endDay = startDay + (endMin <= startMin ? 1 : 0);
+        dateTxt = " · " + longDate(addDaysISO(data.serviceStart, startDay))
+          + " → " + longDate(addDaysISO(data.serviceStart, endDay));
+      }
       note.textContent = "Duração: " + (dur === 0 && tp.scope === "divide" ? "24h" : durTxt)
-        + (tp.scope === "divide" && data.serviceStart
-            ? " · " + longDate(data.serviceStart) + " → " + longDate(addDaysISO(data.serviceStart, endMin <= startMin ? 1 : 0))
-            : (endMin < startMin ? " · atravessa a meia-noite" : ""))
+        + (dateTxt || (endMin < startMin ? " · atravessa a meia-noite" : ""))
         + (tp.extra.length ? " · mais " + tp.extra.length + " intervalo(s) mantido(s)" : "");
     }
   }
