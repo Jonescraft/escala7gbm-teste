@@ -2635,7 +2635,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
     $("divideStartDate").textContent = data.serviceStart ? longDate(data.serviceStart) : "";
     $("divideEndDate").textContent = data.serviceStart ? longDate(addDaysISO(data.serviceStart, end <= start ? 1 : 0)) : "";
     $("divideSummary").textContent = divideRows.length + " horários · " + divideDurTxt(total) + " de serviço"
-      + (fixedLen > 0 ?  · horário diferenciado " + divideDurTxt(fixedLen) + ", resto " + divideDurTxt(restTotal) : "")
+      + (fixedLen > 0 ? " · horário diferenciado " + divideDurTxt(fixedLen) + ", resto " + divideDurTxt(restTotal) : "")
       + " · cada militar do revezamento tira " +
       (minT === maxT ? divideDurTxt(minT) + " no total" : "de " + divideDurTxt(minT) + " a " + divideDurTxt(maxT) + " no total") + ".";
     $("dividePreview").innerHTML = divideRows.map(function(r, idx){
