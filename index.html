@@ -957,8 +957,11 @@
     </div>
     <div class="divide-modes">
       <label><input type="checkbox" id="divideFixedOn"><span>Um militar fica fixo no começo<small>Ex.: um militar das 08:00 ao meio-dia, e o resto do serviço é dividido por igual entre os outros.</small></span></label>
-      <label id="divideFixedWrap" hidden><span style="flex:1">Fixo até<button type="button" class="divide-time" id="divideFixedBtn">12:00</button><small id="divideFixedDate"></small></span></label>
-    </div><input type="hidden" id="divideFixedEnd" value="12:00">
+      <div id="divideFixedWrap" hidden style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <span>Início da hora fixa<button type="button" class="divide-time" id="divideFixedStartBtn">08:00</button><small id="divideFixedStartDate"></small></span>
+        <span>Fim da hora fixa<button type="button" class="divide-time" id="divideFixedBtn">12:00</button><small id="divideFixedDate"></small></span>
+      </div>
+    </div><input type="hidden" id="divideFixedStart" value="08:00"><input type="hidden" id="divideFixedEnd" value="12:00">
     <div class="divide-modes">
       <label><input type="radio" name="divideMode" value="equal" checked><span>Dividir por igual, revezando<small>Todos tiram o mesmo total de horas, em voltas.</small></span></label>
       <label><input type="radio" name="divideMode" value="fixed"><span>Tempo fixo de cada vez<small>Ex.: de 1 em 1 hora ou de 2 em 2 horas, revezando até o fim.</small></span></label>
@@ -2290,6 +2293,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
   $("timeModalBack").addEventListener("click", function(e){ if(e.target === this) closeTimePicker(); });
   $("tpConfirm").addEventListener("click", function(){
     if(tp.scope === "divideFixed"){
+      $("divideFixedStart").value = pad2(tp.start.h) + ":" + pad2(tp.start.m);
       $("divideFixedEnd").value = pad2(tp.end.h) + ":" + pad2(tp.end.m);
       closeTimePicker();
       return;
@@ -2512,43 +2516,42 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
     var total = end - start;
     if(total <= 0) total += 1440;
     var fixedOn = $("divideFixedOn").checked;
+    var fixedStart = divideParseTime($("divideFixedStart").value);
     var fixedEnd = divideParseTime($("divideFixedEnd").value);
-    var fixedLen = 0;
-    if(fixedOn && fixedEnd !== null){
-      fixedLen = fixedEnd - start;
-      if(fixedLen <= 0) fixedLen += 1440;
-      if(fixedLen >= total) fixedLen = 0;
+    var fixedFrom = 0, fixedLen = 0;
+    if(fixedOn && fixedStart !== null && fixedEnd !== null){
+      fixedFrom = fixedStart - start; if(fixedFrom < 0) fixedFrom += 1440;
+      fixedLen = fixedEnd - fixedStart; if(fixedLen <= 0) fixedLen += 1440;
+      if(fixedFrom + fixedLen >= total){ fixedFrom = 0; fixedLen = 0; }
     }
     $("divideFixedWrap").hidden = !fixedOn;
+    $("divideFixedStartBtn").textContent = $("divideFixedStart").value;
     $("divideFixedBtn").textContent = $("divideFixedEnd").value;
+    $("divideFixedStartDate").textContent = data.serviceStart && fixedStart !== null
+      ? longDate(addDaysISO(data.serviceStart, fixedStart < start ? 1 : 0)) : "";
     $("divideFixedDate").textContent = data.serviceStart && fixedEnd !== null
-      ? longDate(addDaysISO(data.serviceStart, fixedEnd <= start ? 1 : 0)) : "";
+      ? longDate(addDaysISO(data.serviceStart, (fixedEnd < start || fixedEnd <= fixedStart) ? 1 : 0)) : "";
     var restTotal = total - fixedLen;
-    var restStart = start + fixedLen;
-    var bounds = [0];
-    if(mode === "equal"){
-      var rounds = parseInt($("divideRounds").value,10) || 0;
-      if(!rounds) rounds = Math.max(1, Math.round(restTotal / (count * 90)));
-      var slots = count * rounds;
-      for(var i = 1; i <= slots; i++) bounds.push(Math.round(restTotal * i / slots));
-    } else {
-      var dur = parseInt($("divideDuration").value,10) || 60;
-      for(var t = dur; t < restTotal; t += dur) bounds.push(t);
-      bounds.push(restTotal);
+    function restToClock(offset){
+      return start + (fixedLen > 0 && offset >= fixedFrom ? offset + fixedLen : offset);
     }
     var totals = [];
-    if(fixedLen > 0){
-      divideRows.push({id:"", time: fmtMin(start) + " – " + fmtMin(start + fixedLen), name:"Militar fixo"});
+    var fixedInserted = false;
+    function pushFixed(){
+      divideRows.push({id:"", time: fmtMin(start + fixedFrom) + " – " + fmtMin(start + fixedFrom + fixedLen), name:"Militar fixo"});
+      fixedInserted = true;
     }
     for(var j = 0; j < bounds.length - 1; j++){
       var who = j % count;
       totals[who] = (totals[who] || 0) + (bounds[j+1] - bounds[j]);
+      if(fixedLen > 0 && !fixedInserted && bounds[j] >= fixedFrom) pushFixed();
       divideRows.push({
         id: "",
-        time: fmtMin(restStart + bounds[j]) + " – " + fmtMin(restStart + bounds[j+1]),
+        time: fmtMin(restToClock(bounds[j])) + " – " + fmtMin(restToClock(bounds[j+1])),
         name: "Militar " + (who + 1)
       });
     }
+    if(fixedLen > 0 && !fixedInserted) pushFixed();
     var minT = Math.min.apply(null, totals), maxT = Math.max.apply(null, totals);
     $("divideStartBtn").textContent = $("divideStart").value;
     $("divideEndBtn").textContent = $("divideEnd").value;
@@ -2559,14 +2562,14 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
       + " · cada militar do revezamento tira " +
       (minT === maxT ? divideDurTxt(minT) + " no total" : "de " + divideDurTxt(minT) + " a " + divideDurTxt(maxT) + " no total") + ".";
     $("dividePreview").innerHTML = divideRows.map(function(r, idx){
-      var rowStart = fixedLen > 0 && idx === 0 ? start : restStart + bounds[idx - (fixedLen > 0 ? 1 : 0)];
-      var rowEnd = fixedLen > 0 && idx === 0 ? start + fixedLen : restStart + bounds[idx - (fixedLen > 0 ? 1 : 0) + 1];
-      var nextDay = rowEnd >= 1440 && rowStart < 1440;
+      var slot = parseSlots(r.time)[0];
+      var rowStart = slot ? slot.start : 0;
+      var nextDay = slot && slot.end >= 1440 && rowStart < 1440;
       return "<div><span>" + esc(r.time) + (nextDay ? " (vira o dia)" : "") + "</span><strong>" + esc(r.name) + "</strong></div>";
     }).join("");
     $("divideApply").disabled = false;
   }
-  ["divideStart","divideEnd","divideCount","divideRounds","divideDuration","divideFixedOn","divideFixedEnd"].forEach(function(id){
+  ["divideStart","divideEnd","divideCount","divideRounds","divideDuration","divideFixedOn","divideFixedStart","divideFixedEnd"].forEach(function(id){
     $(id).addEventListener("input", buildDivide);
     $(id).addEventListener("change", buildDivide);
   });
@@ -2581,7 +2584,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
         last = slot.end;
       });
     });
-    if(first !== null){ $("divideStart").value = fmtMin(first); $("divideEnd").value = fmtMin(last); }
+    if(first !== null){ $("divideStart").value = fmtMin(first); $("divideEnd").value = fmtMin(last); $("divideFixedStart").value = fmtMin(first); }
     buildDivide();
     $("divideModalBack").classList.add("open");
   });
@@ -2601,19 +2604,21 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
     $("timeModalBack").classList.add("open");
     requestAnimationFrame(setWheels);
   }
-  $("divideFixedBtn").addEventListener("click", function(){
-    tp.index = -2; tp.scope = "divideFixed"; tp.which = "end";
-    var st = divideParseTime($("divideStart").value) || 0;
+  function openFixedTime(which){
+    tp.index = -2; tp.scope = "divideFixed"; tp.which = which;
+    var st = divideParseTime($("divideFixedStart").value) || 0;
     var en = divideParseTime($("divideFixedEnd").value) || 0;
     tp.start = {h: Math.floor(st/60), m: st % 60};
     tp.end = {h: Math.floor(en/60), m: en % 60};
     tp.extra = [];
-    $("timeModalHint").textContent = "Militar fixo no começo — escolha até que horas ele fica. A data muda sozinha ao passar da meia-noite.";
+    $("timeModalHint").textContent = "Hora fixa — escolha o início e o fim. A data muda sozinha ao passar da meia-noite.";
     $("divideModalBack").classList.remove("open");
     tpUpdateLabels();
     $("timeModalBack").classList.add("open");
     requestAnimationFrame(setWheels);
-  });
+  }
+  $("divideFixedStartBtn").addEventListener("click", function(){ openFixedTime("start"); });
+  $("divideFixedBtn").addEventListener("click", function(){ openFixedTime("end"); });
   $("divideStartBtn").addEventListener("click", function(){ openDivideTime("start"); });
   $("divideEndBtn").addEventListener("click", function(){ openDivideTime("end"); });
   $("divideCancel").addEventListener("click", function(){ $("divideModalBack").classList.remove("open"); });
