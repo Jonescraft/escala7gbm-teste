@@ -3018,7 +3018,20 @@ appId: "1:865331635913:web:978cbf42188e89001ccf18"
     var dates = deriveServiceDates(next.dateDisplay);
     next.serviceStart = dates ? dates.start : null;
     next.serviceEnd = dates ? dates.end : null;
-    /* Data livremente editável: a escolha de quem monta a escala é respeitada, sem data automática. */
+    /* Data livremente editável e contando: a data colocada é respeitada
+       e avança 1 dia a cada 24h a partir do dia em que foi salva
+       (âncora), mesmo se não for a data real de hoje. */
+    var todayISO = toISODate(new Date());
+    var anchor = full && full.dateAnchor ? String(full.dateAnchor) : next.serviceStart;
+    if(next.serviceStart && anchor && anchor < todayISO){
+      var elapsed = Math.round((parseISODate(todayISO) - parseISODate(anchor)) / 86400000);
+      if(elapsed > 0){
+        next.serviceStart = addDaysISO(next.serviceStart, elapsed);
+        next.serviceEnd = addDaysISO(next.serviceEnd || next.serviceStart, elapsed);
+        next.dateDisplay = formatDateDisplay(next.serviceStart, next.serviceEnd);
+        if(serverFull){ serverFull.dateDisplay = next.dateDisplay; serverFull.dateAnchor = todayISO; }
+      }
+    }
     data = next;
     cancelSwap();
     hideSyncStatus();
@@ -3436,6 +3449,7 @@ appId: "1:865331635913:web:978cbf42188e89001ccf18"
     delete payload._historyId;
     var editable = editablePayload(historyEditDraft);
     Object.keys(editable).forEach(function(k){ payload[k] = editable[k]; });
+    payload.dateAnchor = toISODate(new Date());
     payload.dateDisplay = original.dateDisplay != null ? String(original.dateDisplay) : editable.dateDisplay;
     var normalized = normalizeHistoryData(original);
     payload.serviceStart = original.serviceStart != null ? original.serviceStart : normalized.serviceStart;
