@@ -3018,13 +3018,7 @@ appId: "1:865331635913:web:978cbf42188e89001ccf18"
     var dates = deriveServiceDates(next.dateDisplay);
     next.serviceStart = dates ? dates.start : null;
     next.serviceEnd = dates ? dates.end : null;
-    var todayISO = toISODate(new Date());
-    if(next.serviceStart && next.serviceStart < todayISO){
-      next.serviceStart = todayISO;
-      next.serviceEnd = addDaysISO(todayISO, 1);
-      next.dateDisplay = formatDateDisplay(next.serviceStart, next.serviceEnd);
-      if(serverFull) serverFull.dateDisplay = next.dateDisplay;
-    }
+    /* Data livremente editável: a escolha de quem monta a escala é respeitada, sem data automática. */
     data = next;
     cancelSwap();
     hideSyncStatus();
