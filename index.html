@@ -387,7 +387,7 @@
   .doc-actions .btn{justify-content:center;padding:14px 16px;font-size:1.05rem}
   .btn.share{background:#128c4b;border-color:#128c4b;color:#fff}
   .btn.share:hover{background:#16a457}
-  .doc-frame-note{margin:12px 2px 0;font-size:.92rem;line-height:1.5;color:var(--muted)}
+  .doc-frame-note{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:#fff3cd;color:#5c4300;font-size:.98rem;line-height:1.5}
   .doc-frame-note[hidden]{display:none}
   @media (max-width:620px){
     .doc-actions{grid-template-columns:1fr 1fr}
@@ -720,6 +720,7 @@
   #introSplash img{width:min(72vw,340px);max-height:72vh;object-fit:contain;display:block;animation:introBrasao .45s ease both}
   @keyframes introBrasao{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
   @media (prefers-reduced-motion:reduce){#introSplash{transition:opacity .2s ease}#introSplash img{animation:none}}
+  .edit-tools-title{flex:1 1 100%;margin:8px 0 0;font-size:1.15rem;letter-spacing:.02em}
 </style>
 </head>
 <body>
@@ -798,6 +799,7 @@
     <p><strong>Modo edição ativo — toque em um item para alterar.</strong> Toque em um nome ou texto para alterar (atribuições, CMDT de Socorro, observações e alvorada também), em um horário para abrir a roleta e na data para abrir o calendário. As alterações ficam neste aparelho até você tocar em <strong>Salvar escala</strong>.</p>
     <span class="auth-status" id="authStatus"></span>
     <span class="save-status" id="saveStatus" role="status"></span>
+    <h3 class="edit-tools-title">Ferramentas</h3>
     <div class="edit-groups">
       <button class="mini-btn save edit-save" id="saveBtn" type="button">Salvar escala</button>
       <div class="edit-group"><span>Montar a escala</span>
@@ -932,6 +934,7 @@
   <div class="modal doc-modal">
     <h3 id="docModalTitle">Documento da escala (PDF)</h3>
     <div class="doc-scroll"><div id="docPreview"></div></div>
+    <p class="doc-frame-note" id="docFrameNote" hidden>Se o navegador bloquear baixar ou compartilhar o PDF aqui, abra esta página direto no navegador do aparelho e tente de novo.</p>
     <div class="doc-actions">
       <button class="btn" id="docClose" type="button">Fechar</button>
       <button class="btn share" id="docShare" type="button">
@@ -943,7 +946,6 @@
         Baixar PDF
       </a>
     </div>
-    <p class="doc-frame-note" id="docFrameNote" hidden>Se o navegador bloquear baixar ou compartilhar o PDF aqui, abra esta página direto no navegador do aparelho e tente de novo.</p>
   </div>
 </div>
 
@@ -966,7 +968,7 @@
 <div class="modal-back" id="whatsModalBack" role="dialog" aria-modal="true" aria-labelledby="whatsModalTitle">
   <div class="modal">
     <h3 id="whatsModalTitle">Enviar no WhatsApp</h3>
-    <p>Não consegui abrir a janela de compartilhamento do aparelho. A mensagem da escala já está pronta abaixo: toque em <strong>Copiar mensagem</strong>, abra o grupo da guarnição no WhatsApp e cole. Se quiser, tente também o botão <strong>Abrir WhatsApp</strong>.</p>
+    <p>A mensagem da escala já está pronta abaixo. O caminho garantido neste aplicativo: toque em <strong>Copiar mensagem</strong>, abra o WhatsApp, entre no grupo da guarnição e cole. Se quiser, tente também <strong>Abrir WhatsApp</strong>; se aparecer página não disponível, volte e use o Copiar.</p>
     <textarea class="whats-text" id="whatsText" readonly aria-label="Mensagem da escala pronta para o WhatsApp"></textarea>
     <div class="modal-actions">
       <button class="btn" id="whatsClose" type="button">Fechar</button>
@@ -1932,8 +1934,23 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
       if(pdfUrl) URL.revokeObjectURL(pdfUrl);
       pdfUrl = URL.createObjectURL(blob);
       var a = $("docDownload");
-      a.href = pdfUrl;
-      a.setAttribute("download", pdfName);
+      var androidSemShare = (/Android/i.test(navigator.userAgent || "") && !navigator.share) || /[?&]sem-compartilhar=1/.test(location.search);
+      if(androidSemShare){
+        /* Aplicativo instalado (WebView) não baixa arquivo blob: abre o
+           PDF direto (data:) para o visualizador do aparelho salvar/compartilhar. */
+        var bin = "";
+        for(var i = 0; i < bytes.length; i += 8192){
+          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+        }
+        a.href = "data:application/pdf;base64," + btoa(bin);
+        a.removeAttribute("download");
+        a.target = "_blank";
+        a.rel = "noopener";
+      } else {
+        a.href = pdfUrl;
+        a.setAttribute("download", pdfName);
+        a.removeAttribute("target");
+      }
     } catch(e) {
       pdfFile = null;
       toast("Não consegui gerar o PDF aqui. No computador, use Ctrl+P e escolha “Salvar como PDF” — sai só o documento.");
@@ -1946,7 +1963,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
      (Android/Chrome fora de moldura). Se não der, avisa e mantém o Baixar. */
   function shareUnavailable(){
     var note = $("docFrameNote");
-    note.innerHTML = "Neste aparelho ou visualizador, a janela de compartilhamento do sistema não está disponível para o PDF. Use <strong>Baixar PDF</strong>.";
+    note.innerHTML = "Neste aplicativo, a janela de compartilhamento não está disponível. Toque em <strong>Baixar PDF</strong> para abrir o documento e salvar ou enviar pelo visualizador do aparelho.";
     note.hidden = false;
   }
   $("docShare").addEventListener("click", function(){
@@ -2833,11 +2850,11 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
   $("whatsBtn").addEventListener("pointerdown", refreshWhatsLinks);
   $("whatsBtn").addEventListener("click", function(e){
     var text = refreshWhatsLinks();
+    if(/[?&]sem-compartilhar=1/.test(location.search)){ e.preventDefault(); openWhatsFallback(); return; }
     if(!whatsMobile) return; /* computador: segue o link wa.me em nova aba */
     e.preventDefault();
     var payload = { title: "Escala de Hora — 7º GBM Oiapoque", text: text };
     var canShare = false;
-    if(/[?&]sem-compartilhar=1/.test(location.search)){ openWhatsFallback(); return; }
     try {
       canShare = !!navigator.share &&
         (!navigator.canShare || navigator.canShare(payload));
