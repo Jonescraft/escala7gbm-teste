@@ -2813,8 +2813,15 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
     btn.target = "_blank";
     btn.rel = "noopener";
     var direct = $("whatsDirect");
-    direct.href = "https://api.whatsapp.com/send?text=" + enc;
-    direct.target = "_blank";
+    if(/Android/i.test(navigator.userAgent || "")){
+      /* Dentro do aplicativo instalado (WebView) o link https abre
+         página de erro; o esquema intent chama o WhatsApp direto. */
+      direct.href = "intent://send?text=" + enc + "#Intent;package=com.whatsapp;scheme=whatsapp;end";
+      direct.removeAttribute("target");
+    } else {
+      direct.href = "https://api.whatsapp.com/send?text=" + enc;
+      direct.target = "_blank";
+    }
     direct.rel = "noopener";
     $("whatsText").value = text;
     return text;
@@ -2830,6 +2837,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from
     e.preventDefault();
     var payload = { title: "Escala de Hora — 7º GBM Oiapoque", text: text };
     var canShare = false;
+    if(/[?&]sem-compartilhar=1/.test(location.search)){ openWhatsFallback(); return; }
     try {
       canShare = !!navigator.share &&
         (!navigator.canShare || navigator.canShare(payload));
